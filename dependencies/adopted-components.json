@@ -1,0 +1,9 @@
+{
+  "adoptedComponents": [
+    {
+      "id": "comp-telemetry-logger",
+      "version": "1.0.0",
+      "mechanism": "template"
+    }
+  ]
+}

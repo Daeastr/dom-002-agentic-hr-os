@@ -1,0 +1,13 @@
+{
+  "name": "dom-002-agentic-hr-os",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Role-based HR operating environment with stage-gated candidate and employee lifecycle workflows, human-only final approvals, and HR telemetry.",
+  "scripts": {
+    "build": "node -e \"import('node:fs').then(async fs=>{const p=await import('node:path');const cp=await import('node:child_process');const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(p.join(d,e.name)):e.name.endsWith('.mjs')?[p.join(d,e.name)]:[]);for(const f of walk('src'))cp.execFileSync(process.execPath,['--check',f],{stdio:'inherit'});})\"",
+    "start": "node src/index.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {}
+}
