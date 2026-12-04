@@ -1,0 +1,73 @@
+{
+  "schemaVersion": "1.0.0",
+  "deliveryType": "operational-application",
+  "build": ["npm", "run", "build"],
+  "buildProbeFile": "src/server.mjs",
+  "fixtures": {
+    "command": ["node", "src/fixtures.mjs"]
+  },
+  "start": {
+    "command": ["npm", "start"],
+    "portEnv": "PORT",
+    "dataDirEnv": "DATA_DIR",
+    "env": { "NODE_ENV": "test", "HOST": "127.0.0.1", "COOKIE_SECURE": "false" },
+    "startupTimeoutMs": 15000
+  },
+  "endpoints": {
+    "health": "/health",
+    "ready": "/ready",
+    "human": "/"
+  },
+  "auth": {
+    "type": "cookie-session",
+    "login": {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "body": { "username": "{{username}}", "password": "{{password}}" }
+    },
+    "logout": {
+      "method": "POST",
+      "path": "/api/v1/auth/logout",
+      "body": {}
+    },
+    "csrf": {
+      "header": "X-CSRF-Token",
+      "loginResponseField": "csrfToken"
+    }
+  },
+  "probes": {
+    "protectedRead": { "method": "GET", "path": "/api/v1/employees" },
+    "privilegedWrite": {
+      "method": "POST",
+      "path": "/api/v1/admin/actors",
+      "body": {
+        "id": "{{uniq}}-actor",
+        "name": "Unauthorized Escalation Probe",
+        "role": "hr_executive",
+        "tier": "HR Executive"
+      }
+    },
+    "createWrite": {
+      "method": "POST",
+      "path": "/api/v1/candidates",
+      "idField": "id",
+      "body": {
+        "id": "{{uniq}}-cand",
+        "fullName": "Alex Rivera",
+        "email": "alex.rivera@example.com",
+        "roleApplied": "Senior Engineer",
+        "departmentId": "engineering"
+      }
+    },
+    "readBack": { "method": "GET", "path": "/api/v1/candidates/{{createdId}}" },
+    "auditRead": { "method": "GET", "path": "/api/v1/audit" },
+    "rejectedWrite": {
+      "method": "POST",
+      "path": "/api/v1/stages/stg-seed-incomplete/approve",
+      "body": {},
+      "expectStatus": 409,
+      "target": { "method": "GET", "path": "/api/v1/stages", "findInArrayById": true },
+      "targetId": "stg-seed-incomplete"
+    }
+  }
+}
