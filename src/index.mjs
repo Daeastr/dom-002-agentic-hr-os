@@ -14,6 +14,19 @@ export function getSolutionInfo() {
 
 export { createHrApp, HR_ROLES, HR_TIERS };
 
+let defaultApp = null;
+
+function getDefaultApp() {
+  if (!defaultApp) {
+    defaultApp = createHrApp();
+  }
+  return defaultApp;
+}
+
+export default function handler(req, res) {
+  return getDefaultApp().handler(req, res);
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   console.log(JSON.stringify(getSolutionInfo()));
 }

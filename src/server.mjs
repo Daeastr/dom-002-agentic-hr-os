@@ -1,4 +1,5 @@
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
@@ -66,12 +67,18 @@ function sendJson(res, status, payload, extraHeaders = {}) {
   res.end(JSON.stringify(payload));
 }
 
+function resolveDefaultDataDir() {
+  if (process.env.DATA_DIR) return process.env.DATA_DIR;
+  if (process.env.VERCEL) return path.join(os.tmpdir(), 'dom-002-agentic-hr-os');
+  return path.resolve('data');
+}
+
 export function createHrApp({
-  dataDir = process.env.DATA_DIR || path.resolve('data'),
+  dataDir = resolveDefaultDataDir(),
   dbPath = path.join(dataDir, 'agentic-hr.sqlite'),
   env = process.env.NODE_ENV || 'development',
   maxBodyBytes = Number(process.env.MAX_BODY_BYTES || 65536),
-  cookieSecure = process.env.COOKIE_SECURE === 'true',
+  cookieSecure = process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : Boolean(process.env.VERCEL),
   logger = createLogger(),
 } = {}) {
   const repo = openSqliteRepository({ dbPath });

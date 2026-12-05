@@ -5,7 +5,11 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { DatabaseSync, backup } from 'node:sqlite';
+
+const INITIAL_MIGRATION_PATH = fileURLToPath(new URL('./migrations/001_initial.sql', import.meta.url));
+const MIGRATIONS_DIR = path.dirname(INITIAL_MIGRATION_PATH);
 
 const DEFAULT_HR_COMPANIONS = [
   ['recruitment', 'Recruitment', 'Operational'],
@@ -31,7 +35,7 @@ export function openSqliteRepository({ dbPath }) {
   db.exec('PRAGMA busy_timeout = 5000;');
 
   db.exec('CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, applied_at TEXT NOT NULL);');
-  const migDir = path.join(import.meta.dirname, 'migrations');
+  const migDir = MIGRATIONS_DIR;
   const applied = new Set(db.prepare('SELECT version FROM schema_migrations').all().map((r) => r.version));
   for (const f of fs.readdirSync(migDir).filter((x) => x.endsWith('.sql')).sort()) {
     if (applied.has(f)) continue;
