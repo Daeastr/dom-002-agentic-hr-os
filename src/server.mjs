@@ -140,7 +140,7 @@ export function createHrApp({
           'X-Frame-Options': 'DENY',
           'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'",
         });
-        res.end(renderHrHtml({ info, env }));
+        res.end(renderHrHtml({ info, env, companions: repo.listCompanions() }));
         return;
       }
       if (method === 'GET' && reqPath === '/styles.css') {
@@ -185,6 +185,24 @@ export function createHrApp({
       if (method === 'GET' && reqPath === '/api/v1/companions') {
         requireAgentScope(principal, 'companions:read');
         return sendJson(res, 200, repo.listCompanions(), { 'X-Correlation-Id': correlationId });
+      }
+
+      if (method === 'GET' && reqPath === '/api/v1/hierarchy') {
+        requireAgentScope(principal, 'companions:read');
+        if (principal.actor.role === HR_ROLES.EXTERNAL_RECRUITER) {
+          return sendJson(res, 200, {
+            tiers: HR_TIERS,
+            restricted: true,
+            actors: [principal.actor],
+            companions: [],
+          }, { 'X-Correlation-Id': correlationId });
+        }
+        return sendJson(res, 200, {
+          tiers: HR_TIERS,
+          restricted: false,
+          actors: repo.listActors().filter((a) => a.active),
+          companions: repo.listCompanions(),
+        }, { 'X-Correlation-Id': correlationId });
       }
 
       // Admin endpoints (human HR Executive only)

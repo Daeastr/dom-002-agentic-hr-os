@@ -40,24 +40,42 @@ test('HTTP, EXTERNAL RECRUITER ISOLATION, PII BOUNDARY, AGENT TOKEN, CSP (NO UNS
     assert.equal((await fetch(`${base}/ready`)).status, 200);
     assert.equal((await fetch(`${base}/api/v1/employees`)).status, 401);
 
-    // CSP has script-src 'self' (no unsafe-inline) and serves /app.js
+    // CSP has script-src 'self' (no unsafe-inline) and serves /app.js + Organizational Hierarchy
     const htmlRes = await fetch(`${base}/`);
     assert.equal(htmlRes.status, 200);
     const csp = htmlRes.headers.get('content-security-policy');
     assert.ok(csp.includes("script-src 'self'") && !csp.includes('unsafe-inline'));
+    const htmlBody = await htmlRes.text();
+    assert.ok(htmlBody.includes('Organizational Hierarchy'));
+    assert.ok(htmlBody.includes('HR Executive'));
+    assert.ok(htmlBody.includes('HR Department'));
     assert.equal((await fetch(`${base}/app.js`)).status, 200);
+    assert.equal((await fetch(`${base}/api/v1/hierarchy`)).status, 401);
 
-    // External recruiter cannot read employee records, stages, telemetry, or audit logs
+    // External recruiter cannot read employee records, stages, telemetry, audit logs, or internal org hierarchy
     const ext = await login(base, creds.externalRecruiter);
     assert.equal((await fetch(`${base}/api/v1/employees`, { headers: { Cookie: ext.cookie } })).status, 403);
     assert.equal((await fetch(`${base}/api/v1/stages`, { headers: { Cookie: ext.cookie } })).status, 403);
     assert.equal((await fetch(`${base}/api/v1/audit`, { headers: { Cookie: ext.cookie } })).status, 403);
     assert.equal((await fetch(`${base}/api/v1/telemetry`, { headers: { Cookie: ext.cookie } })).status, 403);
+    const extHierRes = await fetch(`${base}/api/v1/hierarchy`, { headers: { Cookie: ext.cookie } });
+    assert.equal(extHierRes.status, 200);
+    const extHier = await extHierRes.json();
+    assert.equal(extHier.restricted, true);
+    assert.equal(extHier.actors.length, 1);
+    assert.equal(extHier.actors[0].id, 'extrec-1');
 
-    // Employee can view own record (e-emp-1) but NOT another employee (e-emp-2)
+    // Employee can view own record (e-emp-1) and organizational hierarchy, but NOT another employee (e-emp-2)
     const emp = await login(base, creds.unprivileged);
     assert.equal((await fetch(`${base}/api/v1/employees/e-emp-1`, { headers: { Cookie: emp.cookie } })).status, 200);
     assert.equal((await fetch(`${base}/api/v1/employees/e-emp-2`, { headers: { Cookie: emp.cookie } })).status, 403);
+    const empHierRes = await fetch(`${base}/api/v1/hierarchy`, { headers: { Cookie: emp.cookie } });
+    assert.equal(empHierRes.status, 200);
+    const empHier = await empHierRes.json();
+    assert.equal(empHier.restricted, false);
+    assert.equal(empHier.tiers.length, 4);
+    assert.ok(empHier.actors.length >= 6);
+    assert.equal(empHier.companions.length, 11);
 
     // Agent token is hashed at rest, works for scoped candidates:read & telemetry:read, blocked on employees & admin
     const rawDb = fs.readFileSync(app.repo.dbPath, 'latin1');

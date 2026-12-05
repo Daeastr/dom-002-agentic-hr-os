@@ -1,5 +1,7 @@
+import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHrApp } from './server.mjs';
+import { bootstrapFixtures } from './fixtures.mjs';
 import { HR_ROLES, HR_TIERS } from './auth/policy.mjs';
 
 export function getSolutionInfo() {
@@ -18,7 +20,15 @@ let defaultApp = null;
 
 function getDefaultApp() {
   if (!defaultApp) {
-    defaultApp = createHrApp();
+    const app = createHrApp();
+    if ((process.env.VERCEL || process.env.AUTO_BOOTSTRAP_FIXTURES === 'true') && app.repo.listActors().length === 0) {
+      const dataDir = path.dirname(app.repo.dbPath);
+      app.close();
+      bootstrapFixtures({ dataDir });
+      defaultApp = createHrApp({ dataDir });
+    } else {
+      defaultApp = app;
+    }
   }
   return defaultApp;
 }
