@@ -9,7 +9,9 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync, backup } from 'node:sqlite';
 
 const INITIAL_MIGRATION_PATH = fileURLToPath(new URL('./migrations/001_initial.sql', import.meta.url));
+const ORG_MIGRATION_PATH = fileURLToPath(new URL('./migrations/002_organizations.sql', import.meta.url));
 const MIGRATIONS_DIR = path.dirname(INITIAL_MIGRATION_PATH);
+void ORG_MIGRATION_PATH;
 
 const DEFAULT_HR_COMPANIONS = [
   ['recruitment', 'Recruitment', 'Operational'],
@@ -102,6 +104,11 @@ export function openSqliteRepository({ dbPath }) {
     id: r.id, actorId: r.actor_id, candidateId: r.candidate_id, fullName: r.full_name, departmentId: r.department_id,
     managerId: r.manager_id, lifecycleStatus: r.lifecycle_status, startDate: r.start_date,
     separationApprovedBy: r.separation_approved_by, version: r.version, createdAt: r.created_at,
+  }) : null;
+
+  const mapOrganization = (r) => r ? clone({
+    id: r.id, name: r.name, slug: r.slug, planTier: r.plan_tier, domain: r.domain,
+    adminActorId: r.admin_actor_id, createdAt: r.created_at,
   }) : null;
 
   return {
@@ -216,6 +223,14 @@ export function openSqliteRepository({ dbPath }) {
     insertStageDocument(d) {
       db.prepare('INSERT INTO stage_documents (id, stage_id, doc_type, submitted_by, summary, artifact_ref, submitted_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
         .run(d.id, d.stageId, d.docType, d.submittedBy, d.summary, d.artifactRef ?? null, d.submittedAt);
+    },
+    // Organizations
+    getOrganizationBySlug: (slug) => mapOrganization(db.prepare('SELECT * FROM organizations WHERE slug = ?').get(slug)),
+    listOrganizations: () => db.prepare('SELECT * FROM organizations ORDER BY created_at, id').all().map(mapOrganization),
+    insertOrganization(o) {
+      db.prepare('INSERT INTO organizations (id, name, slug, plan_tier, domain, admin_actor_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .run(o.id, o.name, o.slug, o.planTier, o.domain ?? null, o.adminActorId, o.createdAt);
+      return this.getOrganizationBySlug(o.slug);
     },
     // Append-only Audit
     insertAuditEvent(a) {

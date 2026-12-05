@@ -56,6 +56,79 @@ export function createHrService({ repo, logger }) {
     return entry;
   }
 
+  const VALID_PLAN_TIERS = new Set(['startup', 'growth', 'enterprise']);
+
+  function registerOrganization({ organizationName, planTier = 'enterprise', domain = null, adminName, username, password }, correlationId) {
+    if (typeof organizationName !== 'string' || organizationName.trim().length < 2) {
+      throw badRequest('Organization name must be at least 2 characters.');
+    }
+    const normalizedTier = String(planTier || 'enterprise').trim().toLowerCase();
+    if (!VALID_PLAN_TIERS.has(normalizedTier)) {
+      throw badRequest(`Invalid planTier "${planTier}". Allowed: startup, growth, enterprise.`);
+    }
+    if (typeof adminName !== 'string' || adminName.trim().length < 2) {
+      throw badRequest('Executive admin name must be at least 2 characters.');
+    }
+    if (typeof username !== 'string' || username.trim().length < 3) {
+      throw badRequest('Username must be at least 3 characters.');
+    }
+    const normalizedUsername = username.trim().toLowerCase();
+    const slug = organizationName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    if (slug.length < 2) throw badRequest('Organization name must include alphanumeric characters.');
+    const normalizedDomain = domain ? String(domain).trim().toLowerCase() : null;
+    const { salt, hash } = hashPassword(password);
+
+    return repo.transaction(() => {
+      if (repo.getOrganizationBySlug(slug)) {
+        throw conflict(`Organization "${organizationName.trim()}" is already registered.`);
+      }
+      if (repo.getUserByUsername(normalizedUsername)) {
+        throw conflict(`Username "${normalizedUsername}" already exists.`);
+      }
+      const now = new Date().toISOString();
+      const actorId = `hrexec-${crypto.randomBytes(4).toString('hex')}`;
+      const userId = `usr-${crypto.randomBytes(6).toString('hex')}`;
+      const orgId = `org-${crypto.randomBytes(5).toString('hex')}`;
+
+      const actor = repo.insertActor({
+        id: actorId,
+        name: adminName.trim(),
+        role: HR_ROLES.HR_EXECUTIVE,
+        tier: ROLE_TO_TIER[HR_ROLES.HR_EXECUTIVE],
+        departmentId: 'hr',
+        reportsTo: null,
+        createdAt: now,
+      });
+      repo.insertUser({
+        id: userId,
+        username: normalizedUsername,
+        passwordHash: hash,
+        passwordSalt: salt,
+        actorId,
+        createdAt: now,
+      });
+      const organization = repo.insertOrganization({
+        id: orgId,
+        name: organizationName.trim(),
+        slug,
+        planTier: normalizedTier,
+        domain: normalizedDomain,
+        adminActorId: actorId,
+        createdAt: now,
+      });
+      writeAudit({
+        principal: { type: 'system', principalId: 'org-signup', actor },
+        action: 'organization_registered',
+        entityType: 'organization',
+        entityId: orgId,
+        previousState: null,
+        newState: { organization, adminActorId: actorId, username: normalizedUsername },
+        correlationId,
+      });
+      return { organization, actor, user: { id: userId, username: normalizedUsername, actorId } };
+    });
+  }
+
   // --- Executive HR Administration ---
   function registerActor(principal, input, correlationId) {
     assertHrExecutiveAdmin(principal);
@@ -342,11 +415,13 @@ export function createHrService({ repo, logger }) {
       candidates: listVisibleCandidates(principal),
       employees: canReadEmployees ? listVisibleEmployees(principal) : [],
       stages: canReadEmployees ? listVisibleStages(principal) : [],
+      companions: repo.listCompanions(),
       now,
     });
   };
 
   return {
+    registerOrganization,
     registerActor,
     updateActorRole,
     createHumanAccount,

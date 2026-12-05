@@ -34,6 +34,59 @@ export function bootstrapFixtures({ dataDir = process.env.DATA_DIR || path.resol
   ensureUser('usr-emp-1', 'maya.emp', 'EmpPass!2026', 'emp-1');
   ensureUser('usr-emp-2', 'owen.emp', 'Emp2Pass!2026', 'emp-2');
 
+  if (!repo.getOrganizationBySlug('acme-enterprise-hr')) {
+    repo.insertOrganization({
+      id: 'org-acme-1',
+      name: 'Acme Enterprise HR',
+      slug: 'acme-enterprise-hr',
+      planTier: 'enterprise',
+      domain: 'acme.example.com',
+      adminActorId: 'hrexec-1',
+      createdAt: now,
+    });
+  }
+
+  if (!repo.getCandidate('cand-seed-interview')) {
+    repo.insertCandidate({
+      id: 'cand-seed-interview',
+      fullName: 'Elena Morales',
+      email: 'elena.morales@example.com',
+      roleApplied: 'Staff Platform Engineer',
+      departmentId: 'engineering',
+      sourceActorId: 'rec-1',
+      status: 'interviewing',
+      appliedAt: now,
+    });
+    repo.insertFeedback({
+      id: 'fb-seed-1',
+      candidateId: 'cand-seed-interview',
+      interviewerId: 'mgr-1',
+      recommendation: 'strong_yes',
+      notes: 'Strong distributed systems and security architecture background.',
+      submittedAt: now,
+    });
+  }
+  if (!repo.getCandidate('cand-seed-approval')) {
+    repo.insertCandidate({
+      id: 'cand-seed-approval',
+      fullName: 'Marcus Vance',
+      email: 'marcus.vance@example.com',
+      roleApplied: 'HR Operations Specialist',
+      departmentId: 'hr',
+      sourceActorId: 'extrec-1',
+      status: 'offer_pending_approval',
+      appliedAt: now,
+    });
+    repo.insertFeedback({
+      id: 'fb-seed-2',
+      candidateId: 'cand-seed-approval',
+      interviewerId: 'rec-1',
+      recommendation: 'strong_yes',
+      notes: 'Excellent compliance and onboarding process depth.',
+      submittedAt: now,
+    });
+  }
+
   if (!repo.getEmployee('e-emp-1')) {
     repo.insertEmployee({ id: 'e-emp-1', actorId: 'emp-1', candidateId: null, fullName: 'Maya Brooks', departmentId: 'engineering', managerId: 'mgr-1', lifecycleStatus: 'onboarding', startDate: now, createdAt: now });
   }
@@ -45,6 +98,13 @@ export function bootstrapFixtures({ dataDir = process.env.DATA_DIR || path.resol
       id: 'stg-seed-incomplete', employeeId: 'e-emp-1', stageType: 'onboarding', title: 'Initial Onboarding Verification',
       companionId: 'onboarding', requiredDocs: ['signed_offer', 'id_verification'], requiresHumanApproval: true,
       dueDate: '2026-12-20T00:00:00.000Z', status: 'pending', createdAt: now,
+    });
+  }
+  if (!repo.getStage('stg-seed-training')) {
+    repo.insertStage({
+      id: 'stg-seed-training', employeeId: 'e-emp-1', stageType: 'training', title: 'Security & HR Compliance Orientation',
+      companionId: 'training', requiredDocs: ['compliance_ack'], requiresHumanApproval: false,
+      dueDate: '2026-12-28T00:00:00.000Z', status: 'in_progress', createdAt: now,
     });
   }
 

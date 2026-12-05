@@ -98,3 +98,76 @@ test('HTTP, EXTERNAL RECRUITER ISOLATION, PII BOUNDARY, AGENT TOKEN, CSP (NO UNS
     await close();
   }
 });
+
+test('ENTERPRISE SIGNUP & PER-APPLICANT ONBOARDING STREAMLINE TELEMETRY ACROSS COMPANIONS', async () => {
+  const { base, close } = await startServer();
+  try {
+    // Landing page includes Enterprise Signup and Applicant Onboarding Streamline Telemetry
+    const html = await (await fetch(`${base}/`)).text();
+    assert.ok(html.includes('Enterprise Signup'));
+    assert.ok(html.includes('Applicant Onboarding Streamline Telemetry'));
+
+    // Register a new enterprise organization and receive an authenticated CHRO session
+    const signupRes = await fetch(`${base}/api/v1/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        organizationName: 'Northstar Robotics',
+        planTier: 'enterprise',
+        domain: 'northstar.io',
+        adminName: 'Jordan Lee (CHRO)',
+        username: 'jordan.chro',
+        password: 'EnterprisePass!2026',
+      }),
+    });
+    assert.equal(signupRes.status, 201);
+    const signupCookie = signupRes.headers.getSetCookie()[0].split(';')[0];
+    const signupData = await signupRes.json();
+    assert.equal(signupData.organization.slug, 'northstar-robotics');
+    assert.equal(signupData.organization.planTier, 'enterprise');
+    assert.equal(signupData.principal.actor.role, 'hr_executive');
+    assert.equal(signupData.principal.actor.tier, 'HR Executive');
+
+    // Duplicate organization signup is rejected with 409
+    const dupRes = await fetch(`${base}/api/v1/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        organizationName: 'Northstar Robotics',
+        planTier: 'enterprise',
+        adminName: 'Another Exec',
+        username: 'another.chro',
+        password: 'EnterprisePass!2026',
+      }),
+    });
+    assert.equal(dupRes.status, 409);
+
+    // New HR Executive sees the registered organization in /api/v1/hierarchy
+    const hierRes = await fetch(`${base}/api/v1/hierarchy`, { headers: { Cookie: signupCookie } });
+    assert.equal(hierRes.status, 200);
+    const hier = await hierRes.json();
+    assert.ok(hier.organizations.some((o) => o.slug === 'northstar-robotics'));
+
+    // Telemetry returns per-applicant streamline spread across companions + companionDistribution
+    const telRes = await fetch(`${base}/api/v1/telemetry`, { headers: { Cookie: signupCookie } });
+    assert.equal(telRes.status, 200);
+    const tel = await telRes.json();
+    assert.ok(Array.isArray(tel.applicantStreamline) && tel.applicantStreamline.length >= 3);
+    assert.equal(tel.companionDistribution.length, 11);
+
+    const marcus = tel.applicantStreamline.find((a) => a.applicantId === 'cand-seed-approval');
+    assert.ok(marcus);
+    assert.equal(marcus.currentCompanionId, 'interview-coordination');
+    assert.equal(marcus.companionSteps.length, 7);
+    assert.ok(marcus.blockers.some((b) => b.includes('human hiring approval')));
+
+    const maya = tel.applicantStreamline.find((a) => a.employeeId === 'e-emp-1');
+    assert.ok(maya);
+    const mayaOnboarding = maya.companionSteps.find((s) => s.companionId === 'onboarding');
+    const mayaTraining = maya.companionSteps.find((s) => s.companionId === 'training');
+    assert.equal(mayaOnboarding.docsRequired, 2);
+    assert.equal(mayaTraining.status, 'in_progress');
+  } finally {
+    await close();
+  }
+});

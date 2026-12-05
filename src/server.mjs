@@ -154,6 +154,23 @@ export function createHrApp({
         return;
       }
 
+      if (method === 'POST' && reqPath === '/api/v1/auth/signup') {
+        const body = await readJsonBody(req, maxBodyBytes);
+        rejectForgedFields(body);
+        const clientKey = req.socket?.remoteAddress || 'local';
+        const reg = hr.registerOrganization(body, correlationId);
+        const resLogin = auth.loginHuman({ username: body.username, password: body.password, clientKey });
+        const secureAttr = cookieSecure ? '; Secure' : '';
+        const cookie = `hr_session=${resLogin.sessionId}; HttpOnly; SameSite=Strict; Path=/${secureAttr}`;
+        logger.info('organization_signup', { organizationId: reg.organization.id, planTier: reg.organization.planTier, actorId: reg.actor.id, correlationId });
+        return sendJson(res, 201, {
+          organization: reg.organization,
+          principal: resLogin.principal,
+          csrfToken: resLogin.csrfToken,
+          expiresAt: resLogin.expiresAt,
+        }, { 'Set-Cookie': cookie, 'X-Correlation-Id': correlationId });
+      }
+
       if (method === 'POST' && reqPath === '/api/v1/auth/login') {
         const body = await readJsonBody(req, maxBodyBytes);
         const clientKey = req.socket?.remoteAddress || 'local';
@@ -200,6 +217,7 @@ export function createHrApp({
         return sendJson(res, 200, {
           tiers: HR_TIERS,
           restricted: false,
+          organizations: repo.listOrganizations(),
           actors: repo.listActors().filter((a) => a.active),
           companions: repo.listCompanions(),
         }, { 'X-Correlation-Id': correlationId });
