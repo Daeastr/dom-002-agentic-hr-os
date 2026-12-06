@@ -68,7 +68,13 @@ export function renderHrHtml({ info, env, companions = [] }) {
     <div id="user-bar" class="user-bar"></div>
   </header>
   <main class="container">
-    <section id="login-view" class="landing-grid">
+    <div id="login-view">
+      <section class="hero card">
+        <div class="hero-kicker">AGENTIC HR OPERATING SYSTEM</div>
+        <h1>Stage-Gated Enterprise HR Operations &amp; Lifecycle Governance</h1>
+        <p class="muted hero-sub">Coordinate candidate intake, human-only hiring &amp; separation approvals, required onboarding documentation, and real-time HR telemetry across 4 governance tiers and 11 operational companions — with strict external-recruiter and employee PII boundaries.</p>
+      </section>
+      <section class="landing-grid">
       <div class="card">
         <div class="section-head">
           <h2>Organizational Hierarchy</h2>
@@ -140,10 +146,22 @@ export function renderHrHtml({ info, env, companions = [] }) {
           <div id="signup-err" class="err"></div>
         </div>
       </div>
-    </section>
+      </section>
+    </div>
 
     <section id="app-view" class="hidden">
-      <div class="card">
+      <nav class="app-nav card" aria-label="HR Command Center Navigation">
+        <a href="#sec-hierarchy">Hierarchy</a>
+        <a href="#sec-telemetry">HR Telemetry</a>
+        <a href="#sec-streamline">Onboarding Streamline</a>
+        <a href="#sec-companions">11 Companions</a>
+        <a href="#sec-employees">Employees</a>
+        <a href="#sec-candidates">Candidates</a>
+        <a href="#sec-stages">Lifecycle Stages</a>
+        <a href="#audit-card">Audit Trail</a>
+      </nav>
+
+      <div class="card" id="sec-hierarchy">
         <div class="section-head">
           <div>
             <h2>Organizational Hierarchy</h2>
@@ -154,7 +172,7 @@ export function renderHrHtml({ info, env, companions = [] }) {
         <div id="hierarchy-box"></div>
       </div>
 
-      <div class="card">
+      <div class="card" id="sec-telemetry">
         <div class="section-head">
           <h3>HR Telemetry</h3>
           <span class="muted small">Live operational signals</span>
@@ -162,7 +180,7 @@ export function renderHrHtml({ info, env, companions = [] }) {
         <div id="telemetry-box"></div>
       </div>
 
-      <div class="card">
+      <div class="card" id="sec-streamline">
         <div class="section-head">
           <div>
             <h3>Applicant Onboarding Streamline Telemetry</h3>
@@ -175,22 +193,22 @@ export function renderHrHtml({ info, env, companions = [] }) {
         <div id="streamline-box"></div>
       </div>
 
-      <div class="card">
+      <div class="card" id="sec-companions">
         <div class="section-head">
           <h3>HR Companions</h3>
           <span class="muted small">Specialized HR operational units</span>
         </div>
         <div id="companions-box"></div>
       </div>
-      <div class="card">
+      <div class="card" id="sec-employees">
         <h3>Employees</h3>
         <div id="employees-box"></div>
       </div>
-      <div class="card">
+      <div class="card" id="sec-candidates">
         <h3>Candidates</h3>
         <div id="candidates-box"></div>
       </div>
-      <div class="card">
+      <div class="card" id="sec-stages">
         <h3>Lifecycle Stages</h3>
         <div id="stages-box"></div>
       </div>
@@ -215,6 +233,13 @@ body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sa
 .landing-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 860px) { .landing-grid { grid-template-columns: 1fr; } }
 .card { background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+.hero { background: linear-gradient(135deg, #111827 0%, #1e293b 100%); }
+.hero-kicker { font-size: 12px; letter-spacing: 0.08em; color: #60a5fa; font-weight: 700; margin-bottom: 6px; }
+.hero h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.25; }
+.hero-sub { max-width: 860px; }
+.app-nav { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 16px; }
+.app-nav a { color: #cbd5e1; text-decoration: none; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 8px; background: #1e293b; border: 1px solid #334155; }
+.app-nav a:hover { color: #fff; border-color: #60a5fa; }
 .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 h2, h3, h4 { margin: 0 0 8px; }
 .muted { color: #94a3b8; margin: 0; }
